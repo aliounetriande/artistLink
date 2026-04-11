@@ -6,6 +6,7 @@ import com.aliounetri.artistlink.artist.ArtistRepository;
 import com.aliounetri.artistlink.common.exception.ResourceNotFoundException;
 import com.aliounetri.artistlink.link.dto.CreateLinkRequest;
 import com.aliounetri.artistlink.link.dto.LinkResponse;
+import com.aliounetri.artistlink.link.dto.UpdateLinkRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,5 +65,30 @@ public class LinkService {
         long newCount = analyticsService.getClickCount(linkId);
 
         return new LinkResponse(link, newCount);
+    }
+
+    @Transactional
+    public LinkResponse updateLink(Long linkId, UpdateLinkRequest request) {
+        Link link = linkRepository.findById(linkId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Lien non trouvé avec l'id: " + linkId
+                ));
+
+        if (request.getTitle() != null) link.setTitle(request.getTitle());
+        if (request.getUrl() != null) link.setUrl(request.getUrl());
+        if (request.getPlatform() != null) link.setPlatform(request.getPlatform());
+        if (request.getPosition() != null) link.setPosition(request.getPosition());
+
+        Link saved = linkRepository.save(link);
+        return new LinkResponse(saved, analyticsService.getClickCount(linkId));
+    }
+
+    @Transactional
+    public void deleteLink(Long linkId) {
+        if (!linkRepository.existsById(linkId)) {
+            throw new ResourceNotFoundException("Lien non trouvé avec l'id: " + linkId);
+        }
+        linkRepository.deleteById(linkId);
+        analyticsService.deleteClickCount(linkId);
     }
 }

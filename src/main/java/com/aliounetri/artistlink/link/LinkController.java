@@ -2,6 +2,7 @@ package com.aliounetri.artistlink.link;
 
 import com.aliounetri.artistlink.link.dto.CreateLinkRequest;
 import com.aliounetri.artistlink.link.dto.LinkResponse;
+import com.aliounetri.artistlink.link.dto.UpdateLinkRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,5 +38,20 @@ public class LinkController {
     @Operation(summary = "Enregistrer un clic sur un lien")
     public ResponseEntity<LinkResponse> registerClick(@PathVariable Long linkId) {
         return ResponseEntity.ok(linkService.registerClick(linkId));
+    }
+
+    @PutMapping("/{linkId}")
+    @Operation(summary = "Modifier un lien")
+    public ResponseEntity<LinkResponse> updateLink(
+            @PathVariable Long linkId,
+            @Valid @RequestBody UpdateLinkRequest request) {
+        return ResponseEntity.ok(linkService.updateLink(linkId, request));
+    }
+
+    @DeleteMapping("/{linkId}")
+    @Operation(summary = "Supprimer un lien")
+    public ResponseEntity<Void> deleteLink(@PathVariable Long linkId) {
+        linkService.deleteLink(linkId);
+        return ResponseEntity.noContent().build();
     }
 }

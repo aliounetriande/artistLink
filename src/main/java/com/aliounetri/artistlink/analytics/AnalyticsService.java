@@ -22,4 +22,8 @@ public class AnalyticsService {
         String value = redisTemplate.opsForValue().get(buildKey(linkId));
         return value == null ? 0L : Long.parseLong(value);
     }
+
+    public void deleteClickCount(Long linkId) {
+        redisTemplate.delete(buildKey(linkId));
+    }
 }
