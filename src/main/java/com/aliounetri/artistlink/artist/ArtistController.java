@@ -2,6 +2,7 @@ package com.aliounetri.artistlink.artist;
 
 import com.aliounetri.artistlink.artist.dto.ArtistResponse;
 import com.aliounetri.artistlink.artist.dto.CreateArtistRequest;
+import com.aliounetri.artistlink.artist.dto.UpdateArtistRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -38,5 +39,20 @@ public class ArtistController {
             @Valid @RequestBody CreateArtistRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(artistService.createArtist(request));
+    }
+
+    @PutMapping("/{artistId}")
+    @Operation(summary = "Modifier un artiste")
+    public ResponseEntity<ArtistResponse> updateArtist(
+            @PathVariable Long artistId,
+            @Valid @RequestBody UpdateArtistRequest request) {
+        return ResponseEntity.ok(artistService.updateArtist(artistId, request));
+    }
+
+    @DeleteMapping("/{artistId}")
+    @Operation(summary = "Supprimer un artiste et tous ses liens")
+    public ResponseEntity<Void> deleteArtist(@PathVariable Long artistId) {
+        artistService.deleteArtist(artistId);
+        return ResponseEntity.noContent().build();
     }
 }

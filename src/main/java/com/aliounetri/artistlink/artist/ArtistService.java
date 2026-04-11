@@ -1,8 +1,11 @@
 package com.aliounetri.artistlink.artist;
 
+import com.aliounetri.artistlink.analytics.AnalyticsService;
 import com.aliounetri.artistlink.artist.dto.ArtistResponse;
 import com.aliounetri.artistlink.artist.dto.CreateArtistRequest;
+import com.aliounetri.artistlink.artist.dto.UpdateArtistRequest;
 import com.aliounetri.artistlink.common.exception.ResourceNotFoundException;
+import com.aliounetri.artistlink.link.LinkRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +17,8 @@ import java.util.List;
 public class ArtistService {
 
     private final ArtistRepository artistRepository;
+    private final LinkRepository linkRepository;
+    private final AnalyticsService analyticsService;
 
     @Transactional(readOnly = true)
     public List<ArtistResponse> getAllArtists() {
@@ -49,5 +54,44 @@ public class ArtistService {
 
         Artist saved = artistRepository.save(artist);
         return new ArtistResponse(saved);
+    }
+
+    @Transactional
+    public ArtistResponse updateArtist(Long artistId, UpdateArtistRequest request) {
+        Artist artist = artistRepository.findById(artistId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Artiste non trouvé avec l'id: " + artistId
+                ));
+
+        if (request.getName() != null) artist.setName(request.getName());
+        if (request.getSlug() != null) {
+            if (artistRepository.existsBySlugAndIdNot(request.getSlug(), artistId)) {
+                throw new IllegalArgumentException(
+                        "Ce slug est déjà utilisé: " + request.getSlug()
+                );
+            }
+            artist.setSlug(request.getSlug());
+        }
+        if (request.getBio() != null) artist.setBio(request.getBio());
+        if (request.getGenre() != null) artist.setGenre(request.getGenre());
+        if (request.getAvatarUrl() != null) artist.setAvatarUrl(request.getAvatarUrl());
+
+        return new ArtistResponse(artistRepository.save(artist));
+    }
+
+    @Transactional
+    public void deleteArtist(Long artistId) {
+        if (!artistRepository.existsById(artistId)) {
+            throw new ResourceNotFoundException(
+                    "Artiste non trouvé avec l'id: " + artistId
+            );
+        }
+
+        // 1. Nettoyer Redis avant la suppression PostgreSQL
+        linkRepository.findByArtistIdOrderByPositionAsc(artistId)
+                .forEach(link -> analyticsService.deleteClickCount(link.getId()));
+
+        // 2. PostgreSQL cascade supprime les liens automatiquement
+        artistRepository.deleteById(artistId);
     }
 }

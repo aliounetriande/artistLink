@@ -11,4 +11,6 @@ public interface ArtistRepository extends JpaRepository<Artist, Long>{
     Optional<Artist> findBySlug(String slug);
 
     boolean existsBySlug(String slug);
+
+    boolean existsBySlugAndIdNot(String slug, Long id);
 }
