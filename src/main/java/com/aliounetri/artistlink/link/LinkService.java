@@ -1,4 +1,68 @@
 package com.aliounetri.artistlink.link;
 
+import com.aliounetri.artistlink.analytics.AnalyticsService;
+import com.aliounetri.artistlink.artist.Artist;
+import com.aliounetri.artistlink.artist.ArtistRepository;
+import com.aliounetri.artistlink.common.exception.ResourceNotFoundException;
+import com.aliounetri.artistlink.link.dto.CreateLinkRequest;
+import com.aliounetri.artistlink.link.dto.LinkResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
 public class LinkService {
+
+    private final LinkRepository linkRepository;
+    private final ArtistRepository artistRepository;
+    private final AnalyticsService analyticsService;
+
+    @Transactional(readOnly = true)
+    public List<LinkResponse> getLinksByArtist(Long artistId) {
+        return linkRepository.findByArtistIdOrderByPositionAsc(artistId)
+                .stream()
+                .map(link -> new LinkResponse(
+                        link,
+                        analyticsService.getClickCount(link.getId())
+                ))
+                .toList();
+    }
+
+    @Transactional
+    public LinkResponse createLink(CreateLinkRequest request) {
+        Artist artist = artistRepository.findById(request.getArtistId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Artiste non trouvé avec l'id: " + request.getArtistId()
+                ));
+
+        if (linkRepository.existsByArtistIdAndUrl(request.getArtistId(), request.getUrl())) {
+            throw new IllegalArgumentException("Ce lien existe déjà pour cet artiste");
+        }
+
+        Link link = new Link();
+        link.setArtist(artist);
+        link.setTitle(request.getTitle());
+        link.setUrl(request.getUrl());
+        link.setPlatform(request.getPlatform());
+        link.setPosition(request.getPosition());
+
+        Link saved = linkRepository.save(link);
+        return new LinkResponse(saved, 0L);
+    }
+
+    @Transactional
+    public LinkResponse registerClick(Long linkId) {
+        Link link = linkRepository.findById(linkId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Lien non trouvé avec l'id: " + linkId
+                ));
+
+        analyticsService.incrementClick(linkId);
+        long newCount = analyticsService.getClickCount(linkId);
+
+        return new LinkResponse(link, newCount);
+    }
 }
