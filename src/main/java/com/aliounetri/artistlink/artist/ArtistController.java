@@ -3,10 +3,13 @@ package com.aliounetri.artistlink.artist;
 import com.aliounetri.artistlink.artist.dto.ArtistResponse;
 import com.aliounetri.artistlink.artist.dto.CreateArtistRequest;
 import com.aliounetri.artistlink.artist.dto.UpdateArtistRequest;
+import com.aliounetri.artistlink.common.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +26,9 @@ public class ArtistController {
 
     @GetMapping
     @Operation(summary = "Récupérer tous les artistes")
-    public ResponseEntity<List<ArtistResponse>> getAllArtists() {
-        return ResponseEntity.ok(artistService.getAllArtists());
+    public ResponseEntity<PageResponse<ArtistResponse>> getAllArtists(
+            @PageableDefault(size = 10, sort = "name") Pageable pageable) {
+        return ResponseEntity.ok(artistService.getAllArtists(pageable));
     }
 
     @GetMapping("/{slug}")

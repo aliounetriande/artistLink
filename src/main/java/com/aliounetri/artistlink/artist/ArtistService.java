@@ -5,8 +5,11 @@ import com.aliounetri.artistlink.artist.dto.ArtistResponse;
 import com.aliounetri.artistlink.artist.dto.CreateArtistRequest;
 import com.aliounetri.artistlink.artist.dto.UpdateArtistRequest;
 import com.aliounetri.artistlink.common.exception.ResourceNotFoundException;
+import com.aliounetri.artistlink.common.response.PageResponse;
 import com.aliounetri.artistlink.link.LinkRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +24,10 @@ public class ArtistService {
     private final AnalyticsService analyticsService;
 
     @Transactional(readOnly = true)
-    public List<ArtistResponse> getAllArtists() {
-        return artistRepository.findAll()
-                .stream()
-                .map(ArtistResponse::new)
-                .toList();
+    public PageResponse<ArtistResponse> getAllArtists(Pageable pageable) {
+        Page<ArtistResponse> page = artistRepository.findAll(pageable)
+                .map(ArtistResponse::new);
+        return new PageResponse<>(page);
     }
 
     @Transactional(readOnly = true)

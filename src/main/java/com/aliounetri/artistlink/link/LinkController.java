@@ -1,5 +1,6 @@
 package com.aliounetri.artistlink.link;
 
+import com.aliounetri.artistlink.common.response.PageResponse;
 import com.aliounetri.artistlink.link.dto.CreateLinkRequest;
 import com.aliounetri.artistlink.link.dto.LinkResponse;
 import com.aliounetri.artistlink.link.dto.UpdateLinkRequest;
@@ -7,6 +8,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +26,10 @@ public class LinkController {
 
     @GetMapping("/artist/{artistId}")
     @Operation(summary = "Récupérer tous les liens d'un artiste")
-    public ResponseEntity<List<LinkResponse>> getLinksByArtist(@PathVariable Long artistId) {
-        return ResponseEntity.ok(linkService.getLinksByArtist(artistId));
+    public ResponseEntity<PageResponse<LinkResponse>> getLinksByArtist(
+            @PathVariable Long artistId,
+            @PageableDefault(size = 20, sort = "position") Pageable pageable) {
+        return ResponseEntity.ok(linkService.getLinksByArtist(artistId, pageable));
     }
 
     @PostMapping

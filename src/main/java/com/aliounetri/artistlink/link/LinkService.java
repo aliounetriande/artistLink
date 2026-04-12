@@ -4,10 +4,13 @@ import com.aliounetri.artistlink.analytics.AnalyticsService;
 import com.aliounetri.artistlink.artist.Artist;
 import com.aliounetri.artistlink.artist.ArtistRepository;
 import com.aliounetri.artistlink.common.exception.ResourceNotFoundException;
+import com.aliounetri.artistlink.common.response.PageResponse;
 import com.aliounetri.artistlink.link.dto.CreateLinkRequest;
 import com.aliounetri.artistlink.link.dto.LinkResponse;
 import com.aliounetri.artistlink.link.dto.UpdateLinkRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,14 +25,14 @@ public class LinkService {
     private final AnalyticsService analyticsService;
 
     @Transactional(readOnly = true)
-    public List<LinkResponse> getLinksByArtist(Long artistId) {
-        return linkRepository.findByArtistIdOrderByPositionAsc(artistId)
-                .stream()
+    public PageResponse<LinkResponse> getLinksByArtist(Long artistId, Pageable pageable) {
+        Page<LinkResponse> page = linkRepository
+                .findByArtistIdOrderByPositionAsc(artistId, pageable)
                 .map(link -> new LinkResponse(
                         link,
                         analyticsService.getClickCount(link.getId())
-                ))
-                .toList();
+                ));
+        return new PageResponse<>(page);
     }
 
     @Transactional
